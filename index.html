@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>당구 대회 점수판</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+        /* Custom scrollbar for better aesthetics in dark mode */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-5xl bg-gray-800 rounded-2xl shadow-2xl p-6 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-cyan-400">🎱 당구 대회 점수판 🎱</h1>
+            <p class="text-gray-400 mt-2">경기가 끝난 후 날짜와 순위를 기록해주세요.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Left Side: Input Form -->
+            <section class="bg-gray-900 p-6 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-bold mb-6 border-b-2 border-cyan-500 pb-2">경기 결과 기록</h2>
+                <div class="space-y-6">
+                    <div>
+                        <label for="match-date" class="block text-sm font-medium text-gray-300 mb-2">시합 날짜</label>
+                        <input type="date" id="match-date" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg p-3 focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label for="first-place" class="block text-sm font-medium text-gray-300 mb-2">🥇 1등 (3점)</label>
+                        <select id="first-place" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg p-3 focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                            <option value="">선수 선택</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="second-place" class="block text-sm font-medium text-gray-300 mb-2">🥈 2등 (2점)</label>
+                        <select id="second-place" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg p-3 focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                            <option value="">선수 선택</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="third-place" class="block text-sm font-medium text-gray-300 mb-2">🥉 3등 (1점)</label>
+                        <select id="third-place" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg p-3 focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+                            <option value="">선수 선택</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="record-button" class="mt-8 w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300 text-lg shadow-md hover:shadow-lg">
+                    점수 기록하기
+                </button>
+            </section>
+
+            <!-- Right Side: Scoreboards -->
+            <section class="space-y-8">
+                <!-- Total Scoreboard -->
+                <div class="bg-gray-900 p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold mb-4 border-b-2 border-cyan-500 pb-2">누적 점수 현황</h2>
+                    <ol id="total-scores" class="space-y-3">
+                        <!-- Scores will be dynamically inserted here -->
+                    </ol>
+                </div>
+
+                <!-- Match History -->
+                <div class="bg-gray-900 p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-bold mb-4 border-b-2 border-cyan-500 pb-2">경기 기록</h2>
+                    <div id="match-history-container" class="max-h-60 overflow-y-auto">
+                        <table class="w-full text-left">
+                            <thead class="sticky top-0 bg-gray-900">
+                                <tr>
+                                    <th class="p-2">날짜</th>
+                                    <th class="p-2">1등</th>
+                                    <th class="p-2">2등</th>
+                                    <th class="p-2">3등</th>
+                                </tr>
+                            </thead>
+                            <tbody id="match-history">
+                                <!-- History will be dynamically inserted here -->
+                            </tbody>
+                        </table>
+                        <p id="no-history" class="text-gray-500 text-center py-4">아직 경기 기록이 없습니다.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Custom Alert Modal -->
+    <div id="alert-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl p-6 w-11/12 max-w-sm text-center border-2 border-red-500">
+            <p id="alert-message" class="text-lg text-white"></p>
+            <button id="alert-close" class="mt-6 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition duration-300">
+                확인
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Changed to 'let' to allow modification from localStorage
+            let players = [
+                { id: 'p1', name: '김준기', score: 0 },
+                { id: 'p2', name: '이재준', score: 0 },
+                { id: 'p3', name: '이용봉', score: 0 },
+            ];
+            let matchHistory = [];
+
+            // DOM Elements
+            const dateInput = document.getElementById('match-date');
+            const firstPlaceSelect = document.getElementById('first-place');
+            const secondPlaceSelect = document.getElementById('second-place');
+            const thirdPlaceSelect = document.getElementById('third-place');
+            const recordButton = document.getElementById('record-button');
+            const totalScoresList = document.getElementById('total-scores');
+            const matchHistoryBody = document.getElementById('match-history');
+            const noHistoryText = document.getElementById('no-history');
+            
+            // Modal Elements
+            const alertModal = document.getElementById('alert-modal');
+            const alertMessage = document.getElementById('alert-message');
+            const alertCloseButton = document.getElementById('alert-close');
+
+            // --- Data Persistence Functions ---
+
+            function saveData() {
+                // Save current players and history to browser's local storage
+                localStorage.setItem('billiardsPlayers', JSON.stringify(players));
+                localStorage.setItem('billiardsHistory', JSON.stringify(matchHistory));
+            }
+
+            function loadData() {
+                const savedPlayers = localStorage.getItem('billiardsPlayers');
+                const savedHistory = localStorage.getItem('billiardsHistory');
+
+                if (savedPlayers) {
+                    players = JSON.parse(savedPlayers);
+                }
+                if (savedHistory) {
+                    matchHistory = JSON.parse(savedHistory);
+                }
+            }
+
+            // --- Initialization ---
+
+            function initialize() {
+                // Populate player dropdowns
+                const selects = [firstPlaceSelect, secondPlaceSelect, thirdPlaceSelect];
+                selects.forEach(select => {
+                    while (select.options.length > 1) {
+                        select.remove(1);
+                    }
+                    players.forEach(player => {
+                        const option = document.createElement('option');
+                        option.value = player.id;
+                        option.textContent = player.name;
+                        select.appendChild(option);
+                    });
+                });
+
+                // Set today's date as default
+                const today = new Date();
+                const yyyy = today.getFullYear();
+                const mm = String(today.getMonth() + 1).padStart(2, '0');
+                const dd = String(today.getDate()).padStart(2, '0');
+                dateInput.value = `${yyyy}-${mm}-${dd}`;
+                
+                updateTotalScores();
+                updateMatchHistory();
+            }
+
+            // --- UI Update Functions ---
+
+            function updateTotalScores() {
+                const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
+                totalScoresList.innerHTML = ''; 
+
+                if (sortedPlayers.every(p => p.score === 0)) {
+                     totalScoresList.innerHTML = `<li class="text-center text-gray-500 py-4">점수를 기록하여 순위를 확인하세요.</li>`;
+                     return;
+                }
+
+                const rankIcons = ['👑', '🥈', '🥉'];
+                const rankColors = ['text-yellow-400', 'text-gray-300', 'text-yellow-600'];
+
+                sortedPlayers.forEach((player, index) => {
+                    const li = document.createElement('li');
+                    li.className = 'flex justify-between items-center bg-gray-800 p-3 rounded-lg';
+                    
+                    const rankIcon = index < 3 ? rankIcons[index] : `${index + 1}위`;
+                    const rankColor = index < 3 ? rankColors[index] : 'text-gray-400';
+
+                    li.innerHTML = `
+                        <div class="flex items-center">
+                            <span class="font-bold text-lg w-10 ${rankColor}">${rankIcon}</span>
+                            <span class="text-lg">${player.name}</span>
+                        </div>
+                        <span class="font-bold text-xl text-cyan-400">${player.score}점</span>
+                    `;
+                    totalScoresList.appendChild(li);
+                });
+            }
+
+            function updateMatchHistory() {
+                matchHistoryBody.innerHTML = '';
+
+                if (matchHistory.length === 0) {
+                    noHistoryText.style.display = 'block';
+                    return;
+                }
+                
+                noHistoryText.style.display = 'none';
+
+                const sortedHistory = [...matchHistory].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                sortedHistory.forEach(match => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-gray-700 hover:bg-gray-700 transition-colors';
+                    row.innerHTML = `
+                        <td class="p-2 text-sm text-gray-400">${match.date}</td>
+                        <td class="p-2">${getPlayerNameById(match.ranks[0])}</td>
+                        <td class="p-2">${getPlayerNameById(match.ranks[1])}</td>
+                        <td class="p-2">${getPlayerNameById(match.ranks[2])}</td>
+                    `;
+                    matchHistoryBody.appendChild(row);
+                });
+            }
+            
+            // --- Helper Functions ---
+            
+            function getPlayerNameById(id) {
+                const player = players.find(p => p.id === id);
+                return player ? player.name : 'N/A';
+            }
+
+            function showAlert(message) {
+                alertMessage.textContent = message;
+                alertModal.classList.remove('hidden');
+            }
+
+            function hideAlert() {
+                alertModal.classList.add('hidden');
+            }
+            
+            function resetInputs() {
+                dateInput.valueAsDate = new Date();
+                firstPlaceSelect.value = '';
+                secondPlaceSelect.value = '';
+                thirdPlaceSelect.value = '';
+            }
+
+            // --- Event Handlers ---
+
+            recordButton.addEventListener('click', () => {
+                const date = dateInput.value;
+                const first = firstPlaceSelect.value;
+                const second = secondPlaceSelect.value;
+                const third = thirdPlaceSelect.value;
+                
+                if (!date) {
+                    showAlert('시합 날짜를 선택해주세요.');
+                    return;
+                }
+                
+                if (!first || !second || !third) {
+                    showAlert('1, 2, 3등 선수를 모두 선택해주세요.');
+                    return;
+                }
+                
+                const selectedPlayers = new Set([first, second, third]);
+                if (selectedPlayers.size < 3) {
+                    showAlert('각 순위에 다른 선수를 선택해야 합니다.');
+                    return;
+                }
+
+                if (matchHistory.some(match => match.date === date)) {
+                    showAlert('이미 해당 날짜의 경기 기록이 있습니다.');
+                    return;
+                }
+                
+                players.find(p => p.id === first).score += 3;
+                players.find(p => p.id === second).score += 2;
+                players.find(p => p.id === third).score += 1;
+                
+                matchHistory.push({
+                    date: date,
+                    ranks: [first, second, third]
+                });
+                
+                // Save the new data
+                saveData();
+                
+                // Update UI
+                updateTotalScores();
+                updateMatchHistory();
+                resetInputs();
+            });
+
+            alertCloseButton.addEventListener('click', hideAlert);
+
+            // --- Initial Load ---
+            loadData(); // Load any saved data first
+            initialize(); // Then initialize the app with the data
+        });
+    </script>
+</body>
+</html>
